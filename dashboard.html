@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Commerce Sales Insights</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4ff;--surface:#ffffff;--surface2:#f5f7ff;--border:#e2e8f8;
+  --accent:#4361ee;--accent2:#f59e0b;--accent3:#10b981;--danger:#ef4444;
+  --text:#1e2a4a;--muted:#7b8ab8;--sidebar-w:240px;
+  --shadow:0 4px 24px rgba(67,97,238,0.08);--shadow-lg:0 8px 40px rgba(67,97,238,0.14);
+}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;}
+
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 700px 450px at 8% 15%,rgba(67,97,238,0.07) 0%,transparent 70%),
+    radial-gradient(ellipse 500px 400px at 90% 80%,rgba(16,185,129,0.06) 0%,transparent 70%),
+    radial-gradient(ellipse 400px 300px at 55% 5%,rgba(245,158,11,0.05) 0%,transparent 70%);
+  animation:meshShift 14s ease-in-out infinite alternate;
+}
+@keyframes meshShift{from{opacity:1;transform:scale(1)}to{opacity:.7;transform:scale(1.05)}}
+
+/* PARTICLES */
+.particle{position:fixed;border-radius:50%;pointer-events:none;z-index:0;animation:floatP linear infinite;opacity:0;}
+@keyframes floatP{0%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:.4}90%{opacity:.15}100%{transform:translateY(-10vh) rotate(360deg);opacity:0}}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;
+  box-shadow:var(--shadow);animation:slideLeft .5s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes slideLeft{from{transform:translateX(-100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.sidebar-logo{padding:26px 22px 20px;border-bottom:1px solid var(--border);}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),#7b8cde);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;margin-bottom:10px;box-shadow:0 4px 14px rgba(67,97,238,0.3);}
+.logo-text{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--text);}
+.logo-sub{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-top:3px;}
+.nav-label{padding:18px 18px 6px;font-size:.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);font-weight:600;}
+.nav-list{list-style:none;padding:0 10px;}
+.nav-list li{padding:10px 14px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:11px;font-size:.88rem;font-weight:500;color:var(--muted);transition:all .22s;margin-bottom:3px;}
+.nav-list li:hover{background:var(--surface2);color:var(--text);}
+.nav-list li.active{background:linear-gradient(135deg,var(--accent),#6379f0);color:#fff;box-shadow:0 4px 14px rgba(67,97,238,0.28);}
+.nav-icon{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}.nav-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border);}
+.sidebar-info{background:linear-gradient(135deg,#eef1ff,#e8f5ff);border:1px solid #d0d9ff;border-radius:10px;padding:12px 14px;font-size:.75rem;color:var(--accent);font-weight:500;}
+.sidebar-info span{display:block;color:var(--muted);font-weight:400;margin-top:3px;font-size:.7rem;}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);flex:1;padding:32px 36px;position:relative;z-index:1;}
+
+/* HEADER */
+.page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;animation:fadeDown .5s .2s both;}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:translateY(0)}}
+.page-title{font-family:'Playfair Display',serif;font-size:2rem;color:var(--text);line-height:1;}
+.page-subtitle{font-size:.8rem;color:var(--muted);margin-top:5px;}
+.header-badge{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:7px 16px;font-size:.78rem;color:var(--muted);box-shadow:var(--shadow);display:flex;align-items:center;gap:7px;}
+.dot-live{width:7px;height:7px;background:var(--accent3);border-radius:50%;animation:pulse 1.8s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.4)}50%{box-shadow:0 0 0 6px rgba(16,185,129,0)}}
+
+/* SECTIONS */
+.section{display:none;}
+.section.active{display:block;animation:fadeUp .4s cubic-bezier(.22,1,.36,1);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 20px;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:transform .22s,box-shadow .22s;animation:cardPop .5s both;}
+.kpi-card:nth-child(1){animation-delay:.08s}.kpi-card:nth-child(2){animation-delay:.16s}.kpi-card:nth-child(3){animation-delay:.24s}.kpi-card:nth-child(4){animation-delay:.32s}
+@keyframes cardPop{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.kpi-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);}
+.kpi-card::after{content:'';position:absolute;bottom:-28px;right:-28px;width:95px;height:95px;border-radius:50%;opacity:.07;}
+.kpi-card:nth-child(1)::after{background:var(--accent)}.kpi-card:nth-child(2)::after{background:var(--accent3)}.kpi-card:nth-child(3)::after{background:var(--accent2)}.kpi-card:nth-child(4)::after{background:var(--danger)}
+.kpi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;}
+.kpi-label{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;}
+.kpi-icon-box{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.kpi-card:nth-child(1) .kpi-icon-box{background:#eef0ff}.kpi-card:nth-child(2) .kpi-icon-box{background:#ecfdf5}.kpi-card:nth-child(3) .kpi-icon-box{background:#fffbeb}.kpi-card:nth-child(4) .kpi-icon-box{background:#fef2f2}
+.kpi-value{font-family:'Playfair Display',serif;font-size:1.85rem;line-height:1;color:var(--text);margin-bottom:6px;}
+.kpi-change{font-size:.74rem;display:flex;align-items:center;gap:4px;font-weight:500;}
+.up{color:var(--accent3)}.flat{color:var(--accent2)}.hi{color:var(--accent)}
+
+/* CHART CARDS */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.charts-2col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px 22px 18px;box-shadow:var(--shadow);animation:fadeUp .5s .28s both;}
+.chart-title{font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.chart-pill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:.68rem;color:var(--accent);font-weight:600;text-transform:none;letter-spacing:0;}
+
+/* ANALYTICS MINI STATS */
+.analytics-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}
+.mini-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);animation:cardPop .5s both;}
+.mini-stat:nth-child(1){animation-delay:.08s}.mini-stat:nth-child(2){animation-delay:.16s}.mini-stat:nth-child(3){animation-delay:.24s}
+.mini-stat h4{font-size:.68rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600;margin-bottom:8px;}
+.mini-stat .val{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text);}
+.mini-stat .sub{font-size:.72rem;color:var(--muted);margin-top:4px;}
+.bar-track{height:7px;background:var(--surface2);border-radius:4px;overflow:hidden;margin-top:8px;}
+.bar-fill{height:100%;border-radius:4px;animation:barGrow 1.1s cubic-bezier(.22,1,.36,1) both;}
+@keyframes barGrow{from{width:0!important}to{}}
+
+/* TABLE */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px;animation:fadeUp .5s .3s both;}
+.table-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.search-input{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:10px;font-size:.83rem;font-family:'Outfit',sans-serif;outline:none;width:220px;transition:border .2s,box-shadow .2s;}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(67,97,238,.1);}
+table{width:100%;border-collapse:collapse;font-size:.84rem;}
+thead th{text-align:left;padding:9px 12px;font-size:.68rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);border-bottom:1px solid var(--border);font-weight:600;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--accent);}
+tbody td{padding:11px 12px;border-bottom:1px solid var(--border);color:var(--text);transition:background .15s;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:var(--surface2);}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.69rem;font-weight:600;}
+.badge-e{background:#eef0ff;color:var(--accent)}.badge-f{background:#ecfdf5;color:var(--accent3)}.badge-o{background:#fffbeb;color:var(--accent2)}
+.pagination{display:flex;gap:5px;margin-top:14px;justify-content:flex-end;align-items:center;font-size:.78rem;color:var(--muted);}
+.pg-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:7px;cursor:pointer;font-size:.78rem;font-family:'Outfit',sans-serif;transition:all .18s;}
+.pg-btn:hover{border-color:var(--accent);color:var(--accent);}
+.pg-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.pg-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+/* REPORTS */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:16px;}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:26px;box-shadow:var(--shadow);animation:fadeUp .5s .15s both;}
+.report-card h3{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:6px;}
+.report-card p{font-size:.82rem;color:var(--muted);margin-bottom:20px;}
+.form-row{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;}
+.form-row label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);}
+.form-row input,.form-row select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:9px 13px;border-radius:10px;font-size:.85rem;font-family:'Outfit',sans-serif;outline:none;transition:border .2s,box-shadow .2s;}
+.form-row input:focus,.form-row select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(67,97,238,.1);}
+.form-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#6379f0);color:#fff;border:none;padding:11px 22px;border-radius:10px;cursor:pointer;font-size:.86rem;font-family:'Outfit',sans-serif;font-weight:600;display:flex;align-items:center;gap:7px;transition:all .2s;box-shadow:0 4px 14px rgba(67,97,238,.25);width:100%;justify-content:center;margin-top:8px;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(67,97,238,.38);}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:11px 22px;border-radius:10px;cursor:pointer;font-size:.86rem;font-family:'Outfit',sans-serif;font-weight:600;display:flex;align-items:center;gap:7px;transition:all .2s;width:100%;justify-content:center;margin-top:8px;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.report-preview{background:var(--surface2);border:1px dashed var(--border);border-radius:12px;padding:20px;min-height:200px;display:flex;flex-direction:column;}
+.preview-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:.82rem;color:var(--text);}
+.preview-row:last-child{border-bottom:none;}
+.preview-row span:last-child{font-weight:600;color:var(--accent);}
+.preview-empty{text-align:center;margin:auto;color:var(--muted);}
+
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">📊</div>
+    <div class="logo-text">Sales Insights</div>
+    <div class="logo-sub">E-Commerce Analytics</div>
+  </div>
+  
+  <div class="nav-label">Navigation</div>
+  <ul class="nav-list" id="navList">
+    <li class="active" onclick="nav('home',this)">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+      Overview
+    </li>
+    <li onclick="nav('analytics',this)">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+      Analytics
+    </li>
+    <li onclick="nav('products',this)">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+      Products
+    </li>
+  </ul>
+  <div class="sidebar-footer">
+    <div class="sidebar-info">
+      🗓 Jan – Jun 2025
+      <span>30,000 transactions · MMK</span>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- HOME -->
+  <div id="home" class="section active">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Overview</div>
+        <div class="page-subtitle">E-Commerce Sales Insights · Jan–Jun 2025</div>
+      </div>
+      <div class="header-badge"><div class="dot-live"></div> Live Data</div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-label">Total Revenue</div><div class="kpi-icon-box">💰</div></div>
+        <div class="kpi-value">₹74.1B</div>
+        <div class="kpi-change up">▲ All 6 months combined</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-label">Total Orders</div><div class="kpi-icon-box">🛒</div></div>
+        <div class="kpi-value">30,000</div>
+        <div class="kpi-change up">▲ Across Jan–Jun 2025</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-label">Avg Order Value</div><div class="kpi-icon-box">📊</div></div>
+        <div class="kpi-value">₹2.47M</div>
+        <div class="kpi-change flat">─ Per transaction</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top"><div class="kpi-label">Top Category</div><div class="kpi-icon-box">⚡</div></div>
+        <div class="kpi-value">Electronics</div>
+        <div class="kpi-change hi">▲ 66.2% of revenue</div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Monthly Revenue Trend<span class="chart-pill">Jan–Jun 2025</span></div>
+        <canvas id="homeRevChart" height="95"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Revenue by Category</div>
+        <canvas id="homeCatChart" height="175"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top 5 Products by Revenue<span class="chart-pill">All Categories</span></div>
+      <canvas id="homeTopChart" height="65"></canvas>
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div id="analytics" class="section">
+    <div class="page-header">
+      <div><div class="page-title">Analytics</div><div class="page-subtitle">Sales trends & category breakdown</div></div>
+    </div>
+    <div class="analytics-kpis">
+      <div class="mini-stat">
+        <h4>Electronics</h4><div class="val">66.2%</div>
+        <div class="bar-track"><div class="bar-fill" style="width:66.2%;background:var(--accent)"></div></div>
+        <div class="sub">₹49.0B of total revenue</div>
+      </div>
+      <div class="mini-stat">
+        <h4>Furniture</h4><div class="val">31.7%</div>
+        <div class="bar-track"><div class="bar-fill" style="width:31.7%;background:var(--accent3)"></div></div>
+        <div class="sub">₹23.5B of total revenue</div>
+      </div>
+      <div class="mini-stat">
+        <h4>Office Supplies</h4><div class="val">2.1%</div>
+        <div class="bar-track"><div class="bar-fill" style="width:2.1%;background:var(--accent2)"></div></div>
+        <div class="sub">₹1.56B of total revenue</div>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Revenue by Month &amp; Category (Stacked)</div>
+        <canvas id="analStackChart" height="105"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Category Distribution</div>
+        <canvas id="analPieChart" height="168"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly Order Volume</div>
+      <canvas id="analOrdChart" height="65"></canvas>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="products" class="section">
+    <div class="page-header">
+      <div><div class="page-title">Products</div><div class="page-subtitle">10 SKUs · Performance breakdown</div></div>
+    </div>
+    <div class="charts-2col">
+      <div class="chart-card">
+        <div class="chart-title">Revenue by Product</div>
+        <canvas id="prodBarChart" height="195"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Products by Category</div>
+        <canvas id="prodCatChart" height="195"></canvas>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-top">
+        <div style="font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)">Product Performance</div>
+        <div style="font-size:.78rem;color:var(--muted)">Sorted by Revenue ↓</div>
+      </div>
+      <table><thead><tr><th>#</th><th>Product</th><th>Category</th><th>Unit Price</th><th>Total Revenue</th><th>Share</th></tr></thead>
+      <tbody id="prodTbody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- ORDERS -->
+  <div id="orders" class="section">
+    <div class="page-header">
+      <div><div class="page-title">Orders</div><div class="page-subtitle">Transaction-level data · Search &amp; sort</div></div>
+    </div>
+    <div class="table-card">
+      <div class="table-top">
+        <div style="font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)">Recent Transactions</div>
+        <input class="search-input" id="searchBox" type="text" placeholder="🔍  Search product, category…" oninput="filterOrders()">
+      </div>
+      <table>
+        <thead><tr>
+          <th onclick="sortOrd('id')">Transaction ID ⇅</th>
+          <th onclick="sortOrd('date')">Date ⇅</th>
+          <th onclick="sortOrd('product')">Product ⇅</th>
+          <th onclick="sortOrd('category')">Category ⇅</th>
+          <th onclick="sortOrd('qty')">Qty ⇅</th>
+          <th onclick="sortOrd('amount')">Amount ⇅</th>
+        </tr></thead>
+        <tbody id="ordTbody"></tbody>
+      </table>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="report" class="section">
+    <div class="page-header">
+      <div><div class="page-title">Reports</div><div class="page-subtitle">Generate & download sales reports by date range</div></div>
+    </div>
+    <div class="report-grid">
+      <div class="report-card">
+        <h3>📄 Generate Report</h3>
+        <p>Select a date range and format, then export your sales summary.</p>
+        <div class="form-2col">
+          <div class="form-row"><label>Start Date</label><input type="date" id="startDate" value="2025-01-01" min="2025-01-01" max="2025-06-28"></div>
+          <div class="form-row"><label>End Date</label><input type="date" id="endDate" value="2025-06-28" min="2025-01-01" max="2025-06-28"></div>
+        </div>
+        <div class="form-row">
+          <label>Category Filter</label>
+          <select id="catFilter">
+            <option value="all">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Office Supplies">Office Supplies</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Report Format</label>
+          <select id="rptFormat">
+            <option value="csv">CSV (Spreadsheet)</option>
+            <option value="pdf">PDF Summary (Print)</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="generateReport()">⬇ Generate &amp; Download</button>
+        <button class="btn-secondary" onclick="previewReport()">👁 Preview Report</button>
+      </div>
+      <div class="report-card">
+        <h3>📋 Report Preview</h3>
+        <p>Summary appears here before download.</p>
+        <div class="report-preview" id="rptPreview">
+          <div class="preview-empty"><div style="font-size:2rem;margin-bottom:8px">📊</div>Click "Preview Report" to see a summary</div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly Revenue — Quick Reference</div>
+      <canvas id="rptQuickChart" height="65"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* DATA */
+const D={
+  months:['Jan','Feb','Mar','Apr','May','Jun'],
+  revenue:[23536987500,17176361000,11358130000,8588068000,7688378500,5705004500],
+  orders:[5100,4850,4880,5100,5050,5020],
+  elec:[15614000000,11360000000,7530000000,5680000000,5060000000,3753920000],
+  furn:[7492000000,5488000000,3528000000,2700000000,2450000000,1833590000],
+  off:[430987500,328361000,300130000,208068000,178378500,117494500],
+  products:[
+    {name:'27-inch 4K Monitor',      cat:'Electronics',    ppu:'₹1,200,000',rev:19454400000},
+    {name:'Noise-Cancelling Headphones',cat:'Electronics', ppu:'₹900,000',  rev:14519700000},
+    {name:'Ergonomic Mesh Chair',    cat:'Furniture',      ppu:'₹750,000',  rev:12062250000},
+    {name:'Standing Desk Converter', cat:'Furniture',      ppu:'₹500,000',  rev:8209500000},
+    {name:'Wireless Mech. Keyboard', cat:'Electronics',    ppu:'₹380,000',  rev:6399580000},
+    {name:'USB-C Docking Station',   cat:'Electronics',    ppu:'₹340,000',  rev:5558660000},
+    {name:'Adjustable Monitor Arm',  cat:'Furniture',      ppu:'₹195,000',  rev:3219840000},
+    {name:'Webcam 1080p HD',         cat:'Electronics',    ppu:'₹180,000',  rev:3065580000},
+    {name:'Ballpoint Pen Box',       cat:'Office Supplies',ppu:'₹70,000',   rev:1130710000},
+    {name:'A4 Printer Paper',        cat:'Office Supplies',ppu:'₹25,500',   rev:432709500},
+  ],
+  txns:[
+    {id:'T029829',date:'28.06.2025',product:'A4 Printer Paper',category:'Office Supplies',qty:6,amount:153000},
+    {id:'T029681',date:'26.06.2025',product:'27-inch 4K Monitor',category:'Electronics',qty:6,amount:7200000},
+    {id:'T029612',date:'25.06.2025',product:'Ballpoint Pen Box',category:'Office Supplies',qty:10,amount:700000},
+    {id:'T029544',date:'24.06.2025',product:'USB-C Docking Station',category:'Electronics',qty:4,amount:1360000},
+    {id:'T029476',date:'23.06.2025',product:'Webcam 1080p HD',category:'Electronics',qty:10,amount:1800000},
+    {id:'T029409',date:'22.06.2025',product:'Standing Desk Converter',category:'Furniture',qty:1,amount:500000},
+    {id:'T029408',date:'22.06.2025',product:'Standing Desk Converter',category:'Furniture',qty:9,amount:4500000},
+    {id:'T029280',date:'20.06.2025',product:'A4 Printer Paper',category:'Office Supplies',qty:8,amount:204000},
+    {id:'T029279',date:'20.06.2025',product:'Standing Desk Converter',category:'Furniture',qty:9,amount:4500000},
+    {id:'T029205',date:'19.06.2025',product:'27-inch 4K Monitor',category:'Electronics',qty:3,amount:3600000},
+    {id:'T029204',date:'19.06.2025',product:'Ergonomic Mesh Chair',category:'Furniture',qty:7,amount:5250000},
+    {id:'T028757',date:'13.06.2025',product:'27-inch 4K Monitor',category:'Electronics',qty:6,amount:7200000},
+    {id:'T028681',date:'12.06.2025',product:'Wireless Mech. Keyboard',category:'Electronics',qty:5,amount:1900000},
+    {id:'T028599',date:'11.06.2025',product:'Wireless Mech. Keyboard',category:'Electronics',qty:3,amount:1140000},
+    {id:'T028400',date:'10.06.2025',product:'Noise-Cancelling Headphones',category:'Electronics',qty:8,amount:7200000},
+    {id:'T028300',date:'09.06.2025',product:'Ergonomic Mesh Chair',category:'Furniture',qty:5,amount:3750000},
+    {id:'T028100',date:'08.06.2025',product:'Adjustable Monitor Arm',category:'Furniture',qty:7,amount:1365000},
+    {id:'T027900',date:'07.06.2025',product:'USB-C Docking Station',category:'Electronics',qty:3,amount:1020000},
+    {id:'T027800',date:'06.06.2025',product:'27-inch 4K Monitor',category:'Electronics',qty:4,amount:4800000},
+    {id:'T027600',date:'05.06.2025',product:'Webcam 1080p HD',category:'Electronics',qty:6,amount:1080000},
+    {id:'T027400',date:'04.06.2025',product:'Standing Desk Converter',category:'Furniture',qty:3,amount:1500000},
+    {id:'T027200',date:'03.06.2025',product:'Ergonomic Mesh Chair',category:'Furniture',qty:4,amount:3000000},
+    {id:'T027000',date:'02.06.2025',product:'Noise-Cancelling Headphones',category:'Electronics',qty:6,amount:5400000},
+    {id:'T026800',date:'01.06.2025',product:'Wireless Mech. Keyboard',category:'Electronics',qty:8,amount:3040000},
+    {id:'T026600',date:'30.05.2025',product:'27-inch 4K Monitor',category:'Electronics',qty:2,amount:2400000},
+    {id:'T026400',date:'28.05.2025',product:'Ergonomic Mesh Chair',category:'Furniture',qty:3,amount:2250000},
+    {id:'T026200',date:'26.05.2025',product:'USB-C Docking Station',category:'Electronics',qty:5,amount:1700000},
+    {id:'T026000',date:'24.05.2025',product:'Adjustable Monitor Arm',category:'Furniture',qty:6,amount:1170000},
+    {id:'T025800',date:'22.05.2025',product:'Noise-Cancelling Headphones',category:'Electronics',qty:4,amount:3600000},
+    {id:'T025600',date:'20.05.2025',product:'A4 Printer Paper',category:'Office Supplies',qty:9,amount:229500},
+  ]
+};
+
+const C={accent:'#4361ee',accent2:'#f59e0b',accent3:'#10b981',danger:'#ef4444'};
+Chart.defaults.color='#7b8ab8';
+Chart.defaults.borderColor='#e2e8f8';
+Chart.defaults.font.family="'Outfit',sans-serif";
+
+function fmt(n){
+  if(n>=1e9)return'₹'+(n/1e9).toFixed(1)+'B';
+  if(n>=1e6)return'₹'+(n/1e6).toFixed(1)+'M';
+  if(n>=1e3)return'₹'+(n/1e3).toFixed(0)+'K';
+  return'₹'+n;
+}
+
+/* NAV */
+const inited={};
+function nav(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-list li').forEach(l=>l.classList.remove('active'));
+  if(el)el.classList.add('active');
+  if(!inited[id]){buildSection(id);inited[id]=true;}
+}
+
+/* BUILD CHARTS */
+function buildSection(s){
+  if(s==='home'){
+    new Chart('homeRevChart',{type:'line',data:{labels:D.months,datasets:[{label:'Revenue',data:D.revenue,
+      borderColor:C.accent,backgroundColor:'rgba(67,97,238,0.09)',borderWidth:2.5,fill:true,tension:.4,
+      pointBackgroundColor:C.accent,pointRadius:4,pointHoverRadius:6}]},
+      options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}},
+        scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>fmt(v)},grid:{color:'#e2e8f8'}}}}});
+
+    new Chart('homeCatChart',{type:'doughnut',data:{
+      labels:['Electronics','Furniture','Office Supplies'],
+      datasets:[{data:[48997920000,23491590000,1563419500],
+        backgroundColor:[C.accent,C.accent3,C.accent2],borderWidth:0,hoverOffset:8}]},
+      options:{cutout:'65%',plugins:{legend:{display:true,position:'bottom',labels:{padding:12,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}}}});
+
+    new Chart('homeTopChart',{type:'bar',data:{
+      labels:D.products.slice(0,5).map(p=>p.name),
+      datasets:[{data:D.products.slice(0,5).map(p=>p.rev),
+        backgroundColor:['#4361ee','#6373f0','#8590f4',C.accent3,C.accent2],
+        borderRadius:6,borderSkipped:false}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}},
+        scales:{x:{ticks:{callback:v=>fmt(v)},grid:{color:'#e2e8f8'}},y:{grid:{display:false}}}}});
+  }
+
+  if(s==='analytics'){
+    new Chart('analStackChart',{type:'bar',data:{labels:D.months,datasets:[
+      {label:'Electronics',data:D.elec,backgroundColor:C.accent,borderRadius:4},
+      {label:'Furniture',data:D.furn,backgroundColor:C.accent3,borderRadius:4},
+      {label:'Office',data:D.off,backgroundColor:C.accent2,borderRadius:4}]},
+      options:{plugins:{legend:{display:true,position:'top'},
+        tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.raw)}}},
+        scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:v=>fmt(v)},grid:{color:'#e2e8f8'}}}}});
+
+    new Chart('analPieChart',{type:'pie',data:{
+      labels:['Electronics 66.2%','Furniture 31.7%','Office 2.1%'],
+      datasets:[{data:[66.2,31.7,2.1],backgroundColor:[C.accent,C.accent3,C.accent2],borderWidth:0,hoverOffset:8}]},
+      options:{plugins:{legend:{display:true,position:'bottom',labels:{padding:12,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}}}});
+
+    new Chart('analOrdChart',{type:'bar',data:{labels:D.months,datasets:[{label:'Orders',data:D.orders,
+      backgroundColor:'rgba(16,185,129,0.14)',borderColor:C.accent3,borderWidth:2,borderRadius:6}]},
+      options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#e2e8f8'}}}}});
+  }
+
+  if(s==='products'){
+    new Chart('prodBarChart',{type:'bar',data:{
+      labels:D.products.map(p=>p.name.length>20?p.name.slice(0,20)+'…':p.name),
+      datasets:[{data:D.products.map(p=>p.rev),
+        backgroundColor:['#4361ee','#5b6ff0','#7b8af3',C.accent3,C.accent2,C.danger,'#8b5cf6','#ec4899','#14b8a6','#f97316'],
+        borderRadius:5,borderSkipped:false}]},
+      options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}},
+        scales:{x:{ticks:{callback:v=>fmt(v)},grid:{color:'#e2e8f8'}},y:{grid:{display:false},ticks:{font:{size:11}}}}}});
+
+    new Chart('prodCatChart',{type:'doughnut',data:{
+      labels:['Electronics (4)','Furniture (3)','Office (3)'],
+      datasets:[{data:[4,3,3],backgroundColor:[C.accent,C.accent3,C.accent2],borderWidth:0}]},
+      options:{cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{padding:12,font:{size:11}}},
+        tooltip:{callbacks:{label:c=>' '+c.raw+' products'}}}}});
+
+    const total=D.products.reduce((s,p)=>s+p.rev,0);
+    document.getElementById('prodTbody').innerHTML=D.products.map((p,i)=>{
+      const share=((p.rev/total)*100).toFixed(1);
+      const bc=p.cat==='Electronics'?'badge-e':p.cat==='Furniture'?'badge-f':'badge-o';
+      return`<tr>
+        <td style="color:var(--muted);font-size:.78rem">${i+1}</td>
+        <td style="font-weight:500">${p.name}</td>
+        <td><span class="badge ${bc}">${p.cat}</span></td>
+        <td>${p.ppu}</td>
+        <td style="font-weight:600;color:var(--accent)">${fmt(p.rev)}</td>
+        <td><div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;height:5px;border-radius:3px;background:var(--surface2)">
+            <div style="width:${share}%;height:100%;border-radius:3px;background:var(--accent);animation:barGrow 1s both"></div>
+          </div>
+          <span style="font-size:.75rem;color:var(--muted);width:34px">${share}%</span>
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  if(s==='orders')renderOrders();
+
+  if(s==='report'){
+    new Chart('rptQuickChart',{type:'bar',data:{labels:D.months,datasets:[{label:'Revenue',data:D.revenue,
+      backgroundColor:'rgba(67,97,238,0.12)',borderColor:C.accent,borderWidth:2,borderRadius:6}]},
+      options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+fmt(c.raw)}}},
+        scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>fmt(v)},grid:{color:'#e2e8f8'}}}}});
+  }
+}
+
+/* ORDERS TABLE */
+let filtered=[...D.txns],pg=1,sKey='date',sDir=-1;
+const PG=10;
+function filterOrders(){
+  const q=document.getElementById('searchBox').value.toLowerCase();
+  filtered=D.txns.filter(o=>o.product.toLowerCase().includes(q)||o.category.toLowerCase().includes(q)||o.id.toLowerCase().includes(q));
+  pg=1;renderOrders();
+}
+function sortOrd(k){
+  if(sKey===k)sDir*=-1;else{sKey=k;sDir=1;}
+  filtered.sort((a,b)=>{let av=a[k],bv=b[k];if(typeof av==='string'){av=av.toLowerCase();bv=bv.toLowerCase();}return av<bv?-sDir:av>bv?sDir:0;});
+  renderOrders();
+}
+function renderOrders(){
+  const start=(pg-1)*PG;
+  document.getElementById('ordTbody').innerHTML=filtered.slice(start,start+PG).map(o=>{
+    const bc=o.category==='Electronics'?'badge-e':o.category==='Furniture'?'badge-f':'badge-o';
+    return`<tr>
+      <td style="font-family:monospace;font-size:.79rem;color:var(--muted)">${o.id}</td>
+      <td>${o.date}</td><td style="font-weight:500">${o.product}</td>
+      <td><span class="badge ${bc}">${o.category}</span></td>
+      <td style="text-align:center">${o.qty}</td>
+      <td style="font-weight:600;color:var(--accent)">₹${o.amount.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+  const total=Math.ceil(filtered.length/PG);
+  let html=`<span style="margin-right:6px">${filtered.length} records</span>`;
+  html+=`<button class="pg-btn" onclick="goP(${pg-1})" ${pg===1?'disabled':''}>‹</button>`;
+  for(let i=1;i<=total;i++)html+=`<button class="pg-btn ${i===pg?'active':''}" onclick="goP(${i})">${i}</button>`;
+  html+=`<button class="pg-btn" onclick="goP(${pg+1})" ${pg===total?'disabled':''}>›</button>`;
+  document.getElementById('pagination').innerHTML=html;
+}
+function goP(p){const t=Math.ceil(filtered.length/PG);if(p<1||p>t)return;pg=p;renderOrders();}
+
+/* REPORT */
+const mMap={'2025-01':'Jan','2025-02':'Feb','2025-03':'Mar','2025-04':'Apr','2025-05':'May','2025-06':'Jun'};
+const mRev={Jan:23536987500,Feb:17176361000,Mar:11358130000,Apr:8588068000,May:7688378500,Jun:5705004500};
+const mOrd={Jan:5100,Feb:4850,Mar:4880,Apr:5100,May:5050,Jun:5020};
+function getMonths(s,e){
+  return Object.entries(mMap).filter(([k])=>k>=s.slice(0,7)&&k<=e.slice(0,7)).map(([,v])=>v);
+}
+function catMult(cat){return cat==='Electronics'?.662:cat==='Furniture'?.317:cat==='Office Supplies'?.021:1;}
+
+function previewReport(){
+  const s=document.getElementById('startDate').value,e=document.getElementById('endDate').value,
+        cat=document.getElementById('catFilter').value;
+  if(!s||!e||s>e){alert('Please select a valid date range.');return;}
+  const months=getMonths(s,e);
+  const totRev=months.reduce((t,m)=>t+(mRev[m]||0),0);
+  const totOrd=months.reduce((t,m)=>t+(mOrd[m]||0),0);
+  const catRev=totRev*catMult(cat);
+  const aov=totOrd?catRev/totOrd:0;
+  document.getElementById('rptPreview').innerHTML=`
+    <div style="font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:12px;font-weight:600">
+      📋 Report Summary · ${s} to ${e}
+    </div>
+    <div class="preview-row"><span>Date Range</span><span>${s} – ${e}</span></div>
+    <div class="preview-row"><span>Months Covered</span><span>${months.join(', ')||'—'}</span></div>
+    <div class="preview-row"><span>Category</span><span>${cat==='all'?'All Categories':cat}</span></div>
+    <div class="preview-row"><span>Total Revenue</span><span>${fmt(catRev)}</span></div>
+    <div class="preview-row"><span>Total Orders</span><span>${totOrd.toLocaleString()}</span></div>
+    <div class="preview-row"><span>Avg Order Value</span><span>${fmt(aov)}</span></div>
+    <div class="preview-row"><span>Top Product</span><span>27-inch 4K Monitor</span></div>`;
+}
+
+function generateReport(){
+  const s=document.getElementById('startDate').value,e=document.getElementById('endDate').value,
+        cat=document.getElementById('catFilter').value,
+        fmt2=document.getElementById('rptFormat').value;
+  if(!s||!e||s>e){alert('Please select a valid date range.');return;}
+  const months=getMonths(s,e);
+  const totRev=months.reduce((t,m)=>t+(mRev[m]||0),0);
+  const totOrd=months.reduce((t,m)=>t+(mOrd[m]||0),0);
+  const catRev=totRev*catMult(cat);
+  const aov=totOrd?catRev/totOrd:0;
+  const products=D.products.filter(p=>cat==='all'||p.cat===cat);
+
+  if(fmt2==='csv'){
+    const rows=[
+      ['E-Commerce Sales Insights — Report'],
+      ['Period',`${s} to ${e}`],['Category',cat==='all'?'All Categories':cat],
+      ['Total Revenue (MMK)',Math.round(catRev)],
+      ['Total Orders',totOrd],['Avg Order Value (MMK)',Math.round(aov)],[],
+      ['Month','Revenue (MMK)','Orders'],
+      ...months.map(m=>[m,Math.round((mRev[m]||0)*catMult(cat)),mOrd[m]||0]),
+      [],['Product','Category','Revenue (MMK)'],
+      ...products.map(p=>[p.name,p.cat,Math.round(p.rev)])
+    ];
+    const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`sales_report_${s}_${e}.csv`;a.click();
+  } else {
+    const w=window.open('','_blank');
+    w.document.write(`<!DOCTYPE html><html><head><title>Sales Report</title>
+    <style>body{font-family:sans-serif;padding:32px;color:#1e2a4a;max-width:800px;margin:auto}
+    h1{font-size:1.6rem;color:#4361ee}p.sub{color:#7b8ab8;font-size:.85rem;margin-bottom:24px}
+    .kpis{display:flex;gap:16px;margin-bottom:24px}
+    .kpi{background:#f5f7ff;border:1px solid #e2e8f8;border-radius:10px;padding:14px 18px;flex:1}
+    .kpi h4{font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:#7b8ab8;margin-bottom:4px}
+    .kpi p{font-size:1.3rem;font-weight:700;color:#4361ee}
+    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:.85rem}
+    th{background:#4361ee;color:#fff;padding:9px 12px;text-align:left}
+    td{padding:9px 12px;border-bottom:1px solid #e2e8f8}
+    h2{font-size:1rem;margin:24px 0 8px;color:#1e2a4a}</style></head><body>
+    <h1>E-Commerce Sales Insights</h1>
+    <p class="sub">Report Period: ${s} to ${e} &nbsp;·&nbsp; Category: ${cat==='all'?'All Categories':cat}</p>
+    <div class="kpis">
+      <div class="kpi"><h4>Total Revenue</h4><p>${fmt(catRev)}</p></div>
+      <div class="kpi"><h4>Total Orders</h4><p>${totOrd.toLocaleString()}</p></div>
+      <div class="kpi"><h4>Avg Order Value</h4><p>${fmt(aov)}</p></div>
+    </div>
+    <h2>Monthly Breakdown</h2>
+    <table><thead><tr><th>Month</th><th>Revenue</th><th>Orders</th></tr></thead>
+    <tbody>${months.map(m=>`<tr><td>${m} 2025</td><td>${fmt((mRev[m]||0)*catMult(cat))}</td><td>${(mOrd[m]||0).toLocaleString()}</td></tr>`).join('')}</tbody></table>
+    <h2>Product Performance</h2>
+    <table><thead><tr><th>Product</th><th>Category</th><th>Revenue</th></tr></thead>
+    <tbody>${products.map(p=>`<tr><td>${p.name}</td><td>${p.cat}</td><td>${fmt(p.rev)}</td></tr>`).join('')}</tbody></table>
+    <script>window.onload=()=>window.print()<\/script></body></html>`);
+    w.document.close();
+  }
+}
+
+/* PARTICLES */
+(function(){
+  const c=document.getElementById('particles'),cols=['rgba(67,97,238,.12)','rgba(16,185,129,.1)','rgba(245,158,11,.1)'];
+  for(let i=0;i<18;i++){
+    const el=document.createElement('div');el.className='particle';
+    const sz=Math.random()*14+5;
+    el.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;background:${cols[i%3]};animation-duration:${Math.random()*20+14}s;animation-delay:${Math.random()*14}s;`;
+    c.appendChild(el);
+  }
+})();
+
+/* INIT */
+buildSection('home');inited['home']=true;
+</script>
+</body>
+</html>
